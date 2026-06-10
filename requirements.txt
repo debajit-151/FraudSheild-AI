@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+pydantic
+jinja2
+websockets
+torch
+scikit-learn
+networkx
+google-generativeai
+python-dotenv
+# Optional for production mode
+neo4j
+redis
+asyncpg
+confluent-kafka
+aiofiles
+

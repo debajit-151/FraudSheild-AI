@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FraudShield AI - Real-Time Graph Fraud Detection</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- ChartJS for charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Vis.js for Network Graph Visualization -->
+    <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <i class="fa-solid fa-shield-halved brand-logo"></i>
+                <div class="brand-text">
+                    <h1>FraudShield <span>AI</span></h1>
+                    <p>Real-Time UPI & Network Fraud Intelligence</p>
+                </div>
+            </div>
+            <div class="header-status">
+                <div class="status-indicator">
+                    <span class="pulse-dot green"></span>
+                    <span id="connection-status">Live Stream Connected</span>
+                </div>
+                <button id="btn-show-blacklist" class="btn btn-secondary">
+                    <i class="fa-solid fa-user-slash"></i> Blacklist Manager
+                </button>
+            </div>
+        </header>
+
+        <!-- KPI Cards -->
+        <section class="kpi-container">
+            <div class="kpi-card">
+                <div class="kpi-icon blue">
+                    <i class="fa-solid fa-arrows-spin"></i>
+                </div>
+                <div class="kpi-info">
+                    <span class="kpi-title">Monitored Txns</span>
+                    <h3 id="stat-total-tx">0</h3>
+                </div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-icon red">
+                    <i class="fa-solid fa-ban"></i>
+                </div>
+                <div class="kpi-info">
+                    <span class="kpi-title">Blocked Transactions</span>
+                    <h3 id="stat-blocked-tx">0</h3>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-icon orange">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div class="kpi-info">
+                    <span class="kpi-title">Active Alerts</span>
+                    <h3 id="stat-alerts">0</h3>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-icon purple">
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <div class="kpi-info">
+                    <span class="kpi-title">Average Network Risk</span>
+                    <h3 id="stat-avg-risk">0.0%</h3>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Workspace -->
+        <main class="main-grid">
+            
+            <!-- Left Panel: Live Stream -->
+            <section class="panel live-stream-panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-bolt text-neon-green"></i> Live Transaction Feed</h2>
+                    <span class="badge badge-pulse">Real-Time</span>
+                </div>
+                <div class="feed-container">
+                    <table class="transaction-table">
+                        <thead>
+                            <tr>
+                                <th>Txn ID</th>
+                                <th>Sender</th>
+                                <th>Receiver</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transaction-feed-body">
+                            <!-- Injected dynamically -->
+                            <tr class="empty-row">
+                                <td colspan="5">Waiting for incoming transactions...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Middle Panel: Graph Visualization -->
+            <section class="panel graph-panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-circle-nodes text-neon-blue"></i> Transaction Network Graph</h2>
+                    <div class="graph-legend">
+                        <span class="legend-item"><span class="legend-dot account"></span> Account</span>
+                        <span class="legend-item"><span class="legend-dot device"></span> Device</span>
+                        <span class="legend-item"><span class="legend-dot ip"></span> IP</span>
+                    </div>
+                </div>
+                <div id="network-graph-container" class="graph-container">
+                    <!-- VisJS injects graph here -->
+                    <div class="graph-placeholder">
+                        <i class="fa-solid fa-spinner fa-spin"></i>
+                        <p>Select a transaction to load the localized graph network</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Audit & Multi-Agent Diagnostics -->
+            <section class="panel audit-panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-file-invoice-dollar text-neon-purple"></i> Fraud Audit Analyst</h2>
+                    <span id="active-txn-badge" class="badge">None Selected</span>
+                </div>
+                
+                <div id="audit-content-empty" class="audit-empty-state">
+                    <i class="fa-solid fa-fingerprint"></i>
+                    <p>Select any transaction in the live feed to run detailed AI checks and explanations.</p>
+                </div>
+
+                <div id="audit-content-active" class="audit-content hidden">
+                    <!-- Tx Details -->
+                    <div class="audit-section tx-meta">
+                        <div class="meta-row">
+                            <div><strong>Transaction:</strong> <span id="audit-tx-id"></span></div>
+                            <div><strong>Amount:</strong> <span id="audit-tx-amount" class="text-amount"></span></div>
+                        </div>
+                        <div class="meta-row">
+                            <div><strong>Sender:</strong> <span id="audit-sender"></span></div>
+                            <div><strong>VPA:</strong> <span id="audit-vpa"></span></div>
+                        </div>
+                        <div class="meta-row">
+                            <div><strong>Location:</strong> <span id="audit-location"></span></div>
+                            <div><strong>Device ID:</strong> <span id="audit-device"></span></div>
+                        </div>
+                    </div>
+
+                    <!-- Risk Dial -->
+                    <div class="audit-section risk-indicator">
+                        <div class="risk-bar-container">
+                            <div class="risk-bar-label">
+                                <span>Unified Risk Score</span>
+                                <span id="audit-risk-value">0%</span>
+                            </div>
+                            <div class="risk-progress-bar">
+                                <div id="audit-risk-fill" class="risk-progress-fill" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gemini Explainable AI -->
+                    <div class="audit-section llm-section">
+                        <div class="section-title">
+                            <i class="fa-solid fa-brain"></i> Explainable AI (LLM Rationale)
+                        </div>
+                        <div id="audit-explanation" class="llm-bubble">
+                            Fetching explanation...
+                        </div>
+                    </div>
+
+                    <!-- Multi-Agent Diagnostics -->
+                    <div class="audit-section agents-section">
+                        <div class="section-title">
+                            <i class="fa-solid fa-users-gear"></i> Multi-Agent Cooperative Reasoning
+                        </div>
+                        <div class="agent-list">
+                            <div class="agent-row" id="agent-monitor">
+                                <span class="agent-indicator"></span>
+                                <span class="agent-name">Transaction Monitor</span>
+                                <span class="agent-msg">Verifying schema...</span>
+                            </div>
+                            <div class="agent-row" id="agent-device">
+                                <span class="agent-indicator"></span>
+                                <span class="agent-name">Device Intelligence</span>
+                                <span class="agent-msg">Inspecting hardware...</span>
+                            </div>
+                            <div class="agent-row" id="agent-identity">
+                                <span class="agent-indicator"></span>
+                                <span class="agent-name">Identity Verification</span>
+                                <span class="agent-msg">Checking KYC profiles...</span>
+                            </div>
+                            <div class="agent-row" id="agent-pattern">
+                                <span class="agent-indicator"></span>
+                                <span class="agent-name">Pattern Matcher</span>
+                                <span class="agent-msg">Searching graph loops...</span>
+                            </div>
+                            <div class="agent-row" id="agent-investigator">
+                                <span class="agent-indicator"></span>
+                                <span class="agent-name">Fraud Investigator</span>
+                                <span class="agent-msg">Running GNN embeddings...</span>
+                            </div>
+                            <div class="agent-row" id="agent-decision">
+                                <span class="agent-indicator"></span>
+                                <span class="agent-name">Decision Agent</span>
+                                <span class="agent-msg">Aggregating outputs...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="audit-section action-section">
+                        <button id="btn-block-account" class="btn btn-danger btn-full">
+                            <i class="fa-solid fa-user-slash"></i> Blacklist Sender Account
+                        </button>
+                        <button id="btn-block-device" class="btn btn-warning btn-full">
+                            <i class="fa-solid fa-mobile-screen-button"></i> Blacklist Physical Device
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Blacklist Manager Modal -->
+    <div id="blacklist-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-user-slash"></i> Active Threat Blacklist</h2>
+                <button id="btn-close-modal" class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <!-- Manual Add -->
+                <div class="add-blacklist-form">
+                    <h3>Add Manual Entity Block</h3>
+                    <div class="form-row">
+                        <input type="text" id="blacklist-entity-id" placeholder="Entity ID (e.g. ACC-1234, DEV-987)">
+                        <select id="blacklist-entity-type">
+                            <option value="ACCOUNT">ACCOUNT</option>
+                            <option value="DEVICE">DEVICE</option>
+                            <option value="IP">IP</option>
+                        </select>
+                        <input type="text" id="blacklist-reason" placeholder="Reason for block">
+                        <button id="btn-add-blacklist" class="btn btn-danger">Block</button>
+                    </div>
+                </div>
+                <!-- Blacklist Table -->
+                <div class="table-container">
+                    <table class="blacklist-table">
+                        <thead>
+                            <tr>
+                                <th>Entity ID</th>
+                                <th>Type</th>
+                                <th>Reason</th>
+                                <th>Blocked At</th>
+                            </tr>
+                        </thead>
+                        <tbody id="blacklist-table-body">
+                            <!-- Injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Custom script -->
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
